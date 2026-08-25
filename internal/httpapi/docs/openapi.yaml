@@ -1,0 +1,160 @@
+openapi: 3.0.3
+info:
+  title: Inventory Reservation Service API
+  version: 1.0.0
+  description: API for adding stock and reserving products during checkout.
+servers:
+  - url: http://localhost:8080
+paths:
+  /warehouses/{warehouse_id}/stock:
+    post:
+      summary: Add physical stock
+      parameters:
+        - $ref: '#/components/parameters/WarehouseID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StockRequest' }
+      responses:
+        '201':
+          description: Stock updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Stock' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /warehouses/{warehouse_id}/products/{product_id}/stock:
+    get:
+      summary: Get physical, reserved, and available stock
+      parameters:
+        - $ref: '#/components/parameters/WarehouseID'
+        - $ref: '#/components/parameters/ProductID'
+      responses:
+        '200':
+          description: Current stock
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Stock' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /reservations:
+    post:
+      summary: Create an atomic reservation
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, maxLength: 255 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReservationRequest' }
+      responses:
+        '201':
+          description: Reservation created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /reservations/{reservation_id}:
+    get:
+      summary: Get a reservation
+      parameters:
+        - $ref: '#/components/parameters/ReservationID'
+      responses:
+        '200':
+          description: Reservation details
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /reservations/{reservation_id}/confirm:
+    post:
+      summary: Confirm a pending reservation
+      parameters:
+        - $ref: '#/components/parameters/ReservationID'
+      responses:
+        '200':
+          description: Reservation confirmed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /reservations/{reservation_id}/cancel:
+    post:
+      summary: Cancel a pending reservation
+      parameters:
+        - $ref: '#/components/parameters/ReservationID'
+      responses:
+        '200':
+          description: Reservation cancelled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reservation' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+components:
+  parameters:
+    WarehouseID: { name: warehouse_id, in: path, required: true, schema: { type: integer, format: int64 } }
+    ProductID: { name: product_id, in: path, required: true, schema: { type: integer, format: int64 } }
+    ReservationID: { name: reservation_id, in: path, required: true, schema: { type: string, format: uuid } }
+  schemas:
+    StockRequest:
+      type: object
+      required: [product_id, quantity]
+      properties:
+        product_id: { type: integer, format: int64, minimum: 1 }
+        quantity: { type: integer, format: int64, minimum: 1 }
+    Stock:
+      type: object
+      properties:
+        warehouse_id: { type: integer, format: int64 }
+        product_id: { type: integer, format: int64 }
+        physical_quantity: { type: integer, format: int64 }
+        reserved_quantity: { type: integer, format: int64 }
+        available_quantity: { type: integer, format: int64 }
+    ReservationRequest:
+      type: object
+      required: [warehouse_id, items]
+      properties:
+        warehouse_id: { type: integer, format: int64, minimum: 1 }
+        items:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/Item' }
+    Item:
+      type: object
+      required: [product_id, quantity]
+      properties:
+        product_id: { type: integer, format: int64, minimum: 1 }
+        quantity: { type: integer, format: int64, minimum: 1 }
+    Reservation:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        warehouse_id: { type: integer, format: int64 }
+        status: { type: string, enum: [pending, confirmed, cancelled, expired] }
+        items: { type: array, items: { $ref: '#/components/schemas/Item' } }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+  responses:
+    BadRequest:
+      description: Invalid request
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    NotFound:
+      description: Resource not found
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Conflict:
+      description: Business conflict
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }

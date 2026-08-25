@@ -45,6 +45,7 @@ type ErrorResponse struct {
 func NewHandler(db *sql.DB) http.Handler {
 	app := &App{db: db}
 	mux := http.NewServeMux()
+	mux.Handle("/swagger/", SwaggerHandler())
 	mux.HandleFunc("/warehouses/", app.warehouseHandler)
 	mux.HandleFunc("/reservations", app.reservationsHandler)
 	mux.HandleFunc("/reservations/", app.reservationHandler)

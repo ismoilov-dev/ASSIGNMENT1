@@ -41,6 +41,22 @@ go run ./cmd/server
 
 The service listens on `:8080`. Set `DATABASE_URL` and `HTTP_ADDR` to override defaults.
 
+## Swagger UI and OpenAPI
+
+After starting the server, open the interactive API documentation at:
+
+```text
+http://localhost:8080/swagger/
+```
+
+The raw OpenAPI 3 specification is available at:
+
+```text
+http://localhost:8080/swagger/openapi.yaml
+```
+
+Swagger UI is served by the Go application and loads its interface assets from the public `swagger-ui-dist` CDN. The API operations can be expanded and tested directly from the Swagger page.
+
 ## API
 
 ### Add stock
@@ -134,4 +150,4 @@ The sample integration test expects seeded IDs and should be isolated in a dispo
 
 ## Repository deliverables
 
-The repository includes SQL migrations, Go application source, PostgreSQL-gated integration tests, `REVIEW.md`, and `AI_USAGE.md`.
+The repository includes SQL migrations, Go application source, PostgreSQL-gated integration tests, embedded Swagger/OpenAPI documentation, `REVIEW.md`, and `AI_USAGE.md`.
